@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AndrewVexx 2027</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vexx 2027"><style>
+:root{color-scheme:dark;--a:#ff9a4d}*{box-sizing:border-box}
+body{margin:0;padding:22px 14px 40px;font:14px -apple-system,Segoe UI,Roboto,sans-serif;color:#eef;min-height:100vh;background:radial-gradient(circle at 80% 4%,#fff 0 14px,#cfe0ff33 15px 60px,transparent 90px),radial-gradient(ellipse at 20% 15%,#2fd6a544,transparent 45%),radial-gradient(ellipse at 90% 35%,#7b5cff44,transparent 45%),linear-gradient(#0a0f24,#0d2030 55%,#050608) fixed}
+main{max-width:520px;margin:auto}h1{margin:0;font-size:25px;letter-spacing:-.5px}small{color:#9fb0c8}
+.g{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+section{background:#ffffff10;border:1px solid #ffffff20;border-radius:20px;padding:14px;margin-top:10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+h2{font-size:11px;letter-spacing:1.5px;color:var(--a);margin:0 0 10px;text-transform:uppercase}
+.ring{width:96px;height:96px;border-radius:50%;margin:auto;display:grid;place-items:center}.ring b{background:#111a2e;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:28px}
+.top{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+input{font:inherit;color:inherit;accent-color:var(--a)}input[type=text],input[type=number]{background:#0004;border:0;border-radius:8px;padding:6px 8px;min-width:0;width:100%;font-size:16px}
+.bar{height:8px;border-radius:9px;background:#ffffff18;overflow:hidden;margin:5px 0 12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a3d,#ffd27a);transition:.4s}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.h{display:grid;grid-template-columns:1fr repeat(7,27px);gap:4px;align-items:center;margin-bottom:5px;font-size:12px;text-align:center}.h span{text-align:left}
+button{font:inherit;color:inherit;border:0;border-radius:8px;background:#ffffff16;cursor:pointer;height:27px;padding:0}button.on{background:var(--a)}button:disabled{opacity:.3}
+.wk{display:flex;gap:8px;height:90px;align-items:flex-end;text-align:center;font-size:11px}.wk div{flex:1}.wk i{display:block;background:linear-gradient(#ffd27a,#ff7a3d);border-radius:6px;margin-bottom:4px}
+.m{display:grid;grid-template-columns:28px repeat(31,1fr);gap:1px;font-size:9px;margin-bottom:2px;align-items:center}.m i{height:9px;border-radius:2px;background:#ffffff14}
+.act button{flex:1;height:38px}
+</style></head><body><main>
+<small>ANDREWVEXXX</small><h1>My 2027 planner</h1><small id="date"></small>
+<div class="g"><section><h2>Today</h2><div class="ring" id="ring"><b id="score">0</b></div></section>
+<section><h2>Top 3 today</h2><div id="top"></div></section></div>
+<section><h2>2027 goals</h2><div id="goals"></div></section>
+<section><h2>Habits · tap to check</h2><div id="habits"></div></section>
+<section><h2>This week</h2><div class="wk" id="week"></div></section>
+<section><h2>2027</h2><div id="year"></div></section>
+<section><h2>Cloud sync</h2><div class="row act"><input type="password" id="tok" placeholder="Paste GitHub token" autocomplete="off" style="font-size:16px;flex:2;min-width:0;background:#0004;border:0;border-radius:8px;padding:8px"><button id="con">Connect / Sync</button></div><small id="cloud">☁️ Not connected</small></section>
+<section><h2>Backup</h2><div class="row act"><button id="exp">⬇ Save backup</button><button id="imp">⬆ Restore</button></div><input type="file" id="file" accept=".json" hidden><small id="msg">Progress saves on this device.</small></section>
+</main><script>
+const $=id=>document.getElementById(id),KEY='vexx2027';
+let S={days:{},avg:'',saved:{},wear:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='⚠️ This browser can’t save.'}};
+let timer;
+/* each day has its own timestamp, so two devices don't overwrite each other's days */
+const save=k=>{if(k)day(k).u=Date.now();else S.u=Date.now();store();clearTimeout(timer);timer=setTimeout(sync,1500)};
+const H=['🏋️ Workout','😴 8h sleep','📚 Study','⏱️ No delaying','💰 No impulse buy'];
+const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const now=new Date(),today=key(now),mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);
+const week=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
+const day=k=>S.days[k]||(S.days[k]={t:['','',''],c:[0,0,0],h:[0,0,0,0,0]});
+/* rest days don't lower the score: workout counts only when done */
+const score=k=>{const d=S.days[k];if(!d)return 0;const n=d.c.filter(Boolean).length+d.h.filter(Boolean).length;return Math.round(n/(7+(d.h[0]?1:0))*100)};
+const count=i=>week.filter(d=>S.days[key(d)]?.h[i]).length;
+const bar=(label,val,pct)=>`<div class="row"><span>${label}</span><small>${val}</small></div><div class="bar"><i style="width:${Math.min(pct||0,100)}%"></i></div>`;
+function draw(){
+const s=score(today);$('score').textContent=s;$('ring').style.background=`conic-gradient(var(--a) ${s}%,#ffffff18 0)`;
+const wk=S.saved[key(mon)]||0;
+$('goals').innerHTML=bar('🎓 Grade average',(S.avg||'–')+' / 95',S.avg/95*100)
++bar('🏋️ Workouts this week',count(0)+' / 4–5',count(0)/4*100)
++bar('😴 8h nights this week',count(1)+' / 7',count(1)/7*100)
++bar('📚 Study days this week',count(2)+' / 5',count(2)/5*100)
++bar('💰 Saved this week','₱'+wk+' / ₱200',wk/2)
++bar('🖤 Wardrobe pieces',S.wear+' / 6',S.wear/6*100)
++`<div class="row"><label>Grade<input type="number" id="avg" value="${S.avg}"></label><label>Saved ₱<input type="number" id="sav" value="${wk||''}"></label><label>Pieces<input type="number" id="wear" value="${S.wear}"></label></div>`;
+$('habits').innerHTML='<div class="h"><span></span>'+[...'MTWTFSS'].map(x=>`<small>${x}</small>`).join('')+'</div>'+H.map((n,i)=>`<div class="h"><span>${n}</span>${week.map(d=>`<button data-k="${key(d)}" data-i="${i}" class="${S.days[key(d)]?.h[i]?'on':''}" ${d>now?'disabled':''} aria-label="${n} ${d.toDateString()}"></button>`).join('')}</div>`).join('');
+$('week').innerHTML=week.map(d=>`<div><i style="height:${4+score(key(d))*.66}px"></i>${d.toDateString().slice(0,3)}</div>`).join('');
+$('year').innerHTML=[...Array(12)].map((_,m)=>`<div class="m"><small>${new Date(2027,m).toLocaleString('en',{month:'short'})}</small>${[...Array(new Date(2027,m+1,0).getDate())].map((_,i)=>{const p=score('2027-'+(m+1)+'-'+(i+1));return `<i ${p?`style="background:rgba(255,154,77,${.25+p/135})"`:''}></i>`}).join('')}</div>`).join('');
+}
+function drawTop(){
+const td=day(today);
+$('top').innerHTML=[0,1,2].map(i=>`<div class="top"><input type="checkbox" data-c="${i}" ${td.c[i]?'checked':''}><input type="text" data-t="${i}" placeholder="Priority ${i+1}"></div>`).join('');
+document.querySelectorAll('[data-t]').forEach(e=>{e.value=td.t[e.dataset.t];e.oninput=()=>{day(today).t[e.dataset.t]=e.value;save(today)}});
+}
+$('top').onchange=e=>{if(e.target.dataset.c){day(today).c[e.target.dataset.c]=+e.target.checked;save(today);draw()}};
+$('habits').onclick=e=>{const b=e.target.dataset;if(b.k){const h=day(b.k).h;h[b.i]=h[b.i]?0:1;save(b.k);draw()}};
+$('goals').onchange=e=>{const v=+e.target.value;if(e.target.id=='sav')S.saved[key(mon)]=v;else S[e.target.id]=v;save();draw()};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='vexx-backup-'+today+'.json';a.click()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.days)throw 0;S=d;S.u=Date.now();for(const k in S.days)S.days[k].u=S.u;store();location.reload()}catch(x){$('msg').textContent='That isn’t a planner backup.'}};
+const FILE='vexx-planner.json',tok=()=>localStorage.getItem('vexx-token');
+let gid=localStorage.getItem('vexx-gist'),busy=false,again=false;
+const say=t=>$('cloud').textContent=t;
+async function gh(path,method='GET',body){const r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()}
+function merge(r){const days={...S.days};for(const k in r.days)if(!days[k]||(r.days[k].u||0)>(days[k].u||0))days[k]=r.days[k];
+const [o,n]=(r.u||0)>(S.u||0)?[S,r]:[r,S];S={...o,...n,saved:{...o.saved,...n.saved},days}}
+async function sync(){
+if(!tok())return say('☁️ Not connected');
+if(!navigator.onLine)return say('📴 Offline: saved on this phone, will sync later');
+if(busy){again=true;return}busy=true;say('☁️ Syncing…');
+try{
+if(!gid){for(let p=1;!gid;p++){const l=await gh('/gists?per_page=100&page='+p);gid=l.find(g=>g.files[FILE])?.id;if(l.length<100)break}}
+let old='';
+if(gid){old=(await gh('/gists/'+gid)).files[FILE].content;merge(JSON.parse(old))}
+const content=JSON.stringify(S),files={[FILE]:{content}};
+if(!gid)gid=(await gh('/gists','POST',{public:false,description:'Vexx 2027 planner',files})).id;
+else if(content!==old)await gh('/gists/'+gid,'PATCH',{files});
+localStorage.setItem('vexx-gist',gid);store();
+if(document.activeElement.tagName!=='INPUT'){drawTop();draw()}
+say('✅ Synced '+new Date().toLocaleTimeString());
+}catch(e){if(e===404){gid=null;localStorage.removeItem('vexx-gist')}
+say(e===401||e===403?'⚠️ GitHub refused the token. Check it or make a new one.':'⚠️ Not synced yet, but saved on this phone. Tap Sync to retry.')}
+finally{busy=false;if(again){again=false;sync()}}
+}
+$('con').onclick=()=>{const v=$('tok').value.trim();if(v){localStorage.setItem('vexx-token',v);localStorage.removeItem('vexx-gist');gid=null;$('tok').value=''}sync()};
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(key(new Date())!==today)location.reload();else sync()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+$('date').textContent=now.toDateString();drawTop();draw();sync();
+</script></body></html>
